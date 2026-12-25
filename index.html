@@ -1,0 +1,396 @@
+<!doctype html>
+<html lang="ru">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width, initial-scale=1"
+  /><title>Relay Desk</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: #101521;
+      color: #ecf0fb;
+      font:
+        15px Arial,
+        sans-serif;
+    }
+    main {
+      max-width: 1180px;
+      padding: 24px;
+      margin: auto;
+    }
+    header,
+    nav,
+    .metrics,
+    .grid,
+    form {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    header {
+      font-weight: bold;
+      font-size: 23px;
+      border-bottom: 1px solid #303747;
+      padding-bottom: 22px;
+    }
+    i {
+      color: #87b6ff;
+      font-size: 30px;
+      font-style: normal;
+    }
+    a {
+      margin-left: auto;
+      color: #a6c0ff;
+      font-size: 15px;
+    }
+    p,
+    small,
+    th {
+      color: #abb8cf;
+      line-height: 1.55;
+    }
+    small {
+      font-size: 13px;
+      font-weight: 400;
+    }
+    h1 {
+      font-size: 37px;
+      letter-spacing: -1px;
+      margin: 32px 0 0;
+    }
+    h2 {
+      font-size: 18px;
+      margin: 0 0 15px;
+    }
+    p {
+      margin: 8px 0 24px;
+    }
+    .metrics div,
+    aside,
+    article,
+    form,
+    dialog {
+      background: #1a2131;
+      border: 1px solid #303a51;
+      border-radius: 15px;
+      padding: 20px;
+      flex: 1;
+    }
+    strong {
+      font-size: 32px;
+      display: block;
+      margin-top: 8px;
+    }
+    .sent {
+      color: #6ee0be;
+    }
+    .retry {
+      color: #ffcb78;
+    }
+    .failed,
+    #error {
+      color: #ff96a1;
+    }
+    .grid {
+      align-items: flex-start;
+      margin: 18px 0;
+    }
+    article {
+      flex: 2.6;
+      overflow: auto;
+    }
+    button,
+    input,
+    select {
+      cursor: pointer;
+      background: #222d43;
+      border: 1px solid #384763;
+      color: #e5eafa;
+      font: inherit;
+      border-radius: 8px;
+      padding: 9px 13px;
+    }
+    button:hover,
+    tr:hover {
+      background: #2b3750;
+    }
+    button.active,
+    .primary {
+      background: #accaff;
+      color: #111a2d;
+      font-weight: bold;
+    }
+    nav {
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+    nav button {
+      font-size: 14px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      white-space: nowrap;
+    }
+    td,
+    th {
+      text-align: left;
+      padding: 13px 10px;
+      border-top: 1px solid #303a51;
+      font-size: 14px;
+    }
+    td:first-child,
+    code {
+      font: 14px monospace;
+    }
+    tr.selected {
+      background: #263653;
+    }
+    td button {
+      font: inherit;
+      padding: 0;
+      border: 0;
+      background: none;
+      color: #b1ccff;
+    }
+    tbody tr {
+      cursor: pointer;
+    }
+    aside {
+      min-width: 266px;
+    }
+    aside section {
+      padding: 14px 0;
+      border-top: 1px solid #354059;
+    }
+    aside button {
+      width: 100%;
+      margin-top: 12px;
+    }
+    form {
+      flex-wrap: wrap;
+    }
+    form b {
+      margin-right: auto;
+    }
+    input {
+      width: 176px;
+    }
+    footer {
+      margin-top: 12px;
+      color: #a7b3cd;
+      font-size: 13px;
+    }
+    @media (max-width: 850px) {
+      .grid {
+        display: block;
+      }
+      .metrics {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+      }
+      .metrics div {
+        padding: 12px;
+      }
+      aside {
+        margin-top: 14px;
+      }
+      main {
+        padding: 14px;
+      }
+      header small {
+        display: none;
+      }
+      form > * {
+        width: 100%;
+      }
+      article {
+        padding: 12px;
+      }
+      h1 {
+        font-size: 31px;
+      }
+    }
+  </style>
+  <main>
+    <header>
+      <i>⟐</i> Relay Desk <small> / Локальный стенд</small
+      ><a href="/docs">OpenAPI ↗</a>
+    </header>
+    <h1>Доставка событий</h1>
+    <p>Последние 100 событий · ответы получателя моделируются локально</p>
+    <div class="metrics" id="metrics"></div>
+    <div class="grid">
+      <article>
+        <nav id="tabs"></nav>
+        <table>
+          <thead>
+            <tr>
+              <th>Ключ</th>
+              <th>Событие</th>
+              <th>Попытки</th>
+              <th>Состояние</th>
+            </tr>
+          </thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </article>
+      <aside id="detail"></aside>
+    </div>
+    <form id="send">
+      <b>Новое событие</b
+      ><input
+        required
+        aria-label="Ключ"
+        pattern="[a-zA-Z0-9_\-]{1,48}"
+        maxlength="48"
+        id="key"
+        value="evt_demo"
+      />
+      <select id="topic" aria-label="Тип">
+        <option>order.created</option>
+        <option>booking.updated</option>
+        <option>invoice.paid</option>
+      </select>
+      <select id="scenario" aria-label="Сценарий">
+        <option value="timeout">504, затем 200</option>
+        <option value="ok">Сразу 200</option>
+        <option value="reject">Всегда 503</option>
+      </select>
+      <button class="primary">Добавить</button>
+    </form>
+    <p id="error" role="status"></p>
+    <footer>
+      Повтор с тем же ключом и данными сохраняет исходную запись. Время указано
+      в UTC.
+    </footer>
+  </main>
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const titles = {
+      all: "Все",
+      sent: "Доставлено",
+      retry: "К повтору",
+      failed: "Исчерпаны попытки",
+    };
+    let filter = "all",
+      chosen = "",
+      version = 0;
+    async function api(url, data) {
+      const r = await fetch(
+        url,
+        data
+          ? {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(data),
+            }
+          : {},
+      );
+      const result = await r.json();
+      if (!r.ok)
+        throw Error(
+          typeof result.detail === "string"
+            ? result.detail
+            : "Проверьте параметры",
+        );
+      return result;
+    }
+    function safe(fn) {
+      return async (e) => {
+        try {
+          $("error").textContent = "";
+          await fn(e);
+        } catch (err) {
+          $("error").textContent = err.message;
+        }
+      };
+    }
+    async function render() {
+      const current = ++version,
+        items = await api("/events");
+      if (current !== version) return;
+      const entries = Object.entries(titles);
+      $("metrics").innerHTML = entries
+        .map(
+          ([key, label]) =>
+            `<div><small>${label}</small><strong class="${key}">${items.filter((e) => key === "all" || key === e.status).length}</strong></div>`,
+        )
+        .join("");
+      $("tabs").innerHTML = entries
+        .map(
+          ([key, label]) =>
+            `<button data-key="${key}" class="${key === filter ? "active" : ""}">${label}</button>`,
+        )
+        .join("");
+      for (const btn of $("tabs").children)
+        btn.onclick = safe(() => {
+          filter = btn.dataset.key;
+          return render();
+        });
+      const visible = items.filter(
+        (e) => filter === "all" || e.status === filter,
+      );
+      const selected = visible.find((e) => e.key === chosen) || visible[0];
+      $("rows").replaceChildren();
+      $("detail").textContent = "Нет событий";
+      if (!selected) return;
+      chosen = selected.key;
+      for (const item of visible) {
+        const tr = document.createElement("tr");
+        if (item === selected) tr.className = "selected";
+        // The server restricts keys to ASCII letters, digits, hyphens and underscores.
+        tr.innerHTML = `<td><button>${item.key}</button></td><td>${item.topic}</td><td>${item.tries} / 3</td><td class="${item.status}">● ${titles[item.status]}</td>`;
+        tr.onclick = safe(() => {
+          chosen = item.key;
+          return render();
+        });
+        $("rows").append(tr);
+      }
+      const history = await api("/events/" + chosen + "/history");
+      if (current !== version) return;
+      $("detail").innerHTML =
+        "<h2>История попыток</h2><code>" +
+        chosen +
+        "</code><p>" +
+        selected.topic +
+        "</p>" +
+        history
+          .map(
+            (h) =>
+              `<section>№ ${h.number}　<b class="${h.code === 200 ? "sent" : "retry"}">HTTP ${h.code}</b><br><small>${h.created}</small></section>`,
+          )
+          .join("");
+      if (selected.status === "retry") {
+        const btn = document.createElement("button");
+        btn.className = "primary";
+        btn.textContent = "Повторить доставку";
+        btn.onclick = safe(async () => {
+          btn.disabled = true;
+          await api("/events/" + selected.key + "/retry", {});
+          await render();
+        });
+        $("detail").append(btn);
+      }
+    }
+    $("send").onsubmit = safe(async (e) => {
+      e.preventDefault();
+      const result = await api("/events", {
+        key: $("key").value,
+        topic: $("topic").value,
+        scenario: $("scenario").value,
+      });
+      chosen = result.key;
+      filter = "all";
+      await render();
+      $("error").textContent = result.duplicate
+        ? "Событие уже принято. Новая запись не создана."
+        : "Добавлено";
+    });
+    safe(render)();
+  </script>
+</html>
